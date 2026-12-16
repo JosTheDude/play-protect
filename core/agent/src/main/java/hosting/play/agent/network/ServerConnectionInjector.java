@@ -3,6 +3,7 @@ package hosting.play.agent.network;
 import hosting.play.agent.platform.LocalBackend;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.bootstrap.ServerBootstrap;
+import io.netty.channel.AbstractChannel;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelHandler;
@@ -11,8 +12,9 @@ import io.netty.channel.ChannelOption;
 import io.netty.channel.ChannelPipeline;
 import io.netty.channel.ChannelPromise;
 import io.netty.channel.EventLoopGroup;
+import io.netty.channel.ServerChannel;
 import io.netty.channel.nio.NioEventLoopGroup;
-import io.netty.channel.socket.SocketChannel;
+import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.channel.socket.nio.NioSocketChannel;
 import io.netty.util.concurrent.DefaultThreadFactory;
 import java.lang.reflect.Field;
@@ -26,8 +28,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 
 /**
  * Hooks into the server's network stack with a loopback-only listener that initializes connections with the
- * server's own channel initializer, so tunnelled players are handled exactly like players connecting to the server
- * port, with their real address
+ * server's own channel initializer
  * @author santio
  */
 public final class ServerConnectionInjector implements LocalBackend, AutoCloseable {
@@ -51,16 +52,19 @@ public final class ServerConnectionInjector implements LocalBackend, AutoCloseab
      * @throws ReflectiveOperationException if the server's channel initializer could not be found
      */
     public Channel inject(Channel server) throws ReflectiveOperationException {
-        final ChannelHandler childHandler = this.childHandler(server);
+        final ChannelHandler acceptor = this.acceptor(server);
+        final ChannelHandler childHandler = field(acceptor, "childHandler");
+        final EventLoopGroup childGroup = field(acceptor, "childGroup");
 
-        final Channel listener = new ServerBootstrap()
-            .group(this.group)
-            .channelFactory(() -> new TunnelServerSocketChannel(this.clients))
+        final Field remoteAddress = AbstractChannel.class.getDeclaredField("remoteAddress");
+        remoteAddress.setAccessible(true);
+
+        final Channel listener = this.bootstrap(server, childGroup)
             .childOption(ChannelOption.TCP_NODELAY, true)
-            .childHandler(new ChannelInitializer<SocketChannel>() {
+            .childHandler(new ChannelInitializer<Channel>() {
                 @Override
-                protected void initChannel(SocketChannel channel) {
-                    ServerConnectionInjector.this.initialize(channel.pipeline(), childHandler);
+                protected void initChannel(Channel channel) throws IllegalAccessException {
+                    ServerConnectionInjector.this.initialize(channel, childHandler, remoteAddress);
                 }
             })
             .bind(LOOPBACK)
@@ -127,7 +131,38 @@ public final class ServerConnectionInjector implements LocalBackend, AutoCloseab
         this.group.shutdownGracefully(0, 1, TimeUnit.SECONDS);
     }
 
-    private void initialize(ChannelPipeline pipeline, ChannelHandler childHandler) {
+    private ServerBootstrap bootstrap(Channel server, EventLoopGroup childGroup) {
+        if (!this.reusable(server)) {
+            return new ServerBootstrap()
+                .group(this.group)
+                .channel(NioServerSocketChannel.class);
+        }
+
+        final Class<? extends ServerChannel> type = server.getClass().asSubclass(ServerChannel.class);
+
+        return new ServerBootstrap()
+            .group(server.eventLoop().parent(), childGroup)
+            .channel(type);
+    }
+
+    private boolean reusable(Channel server) {
+        if (!(server instanceof ServerChannel)) return false;
+        if (!(server.localAddress() instanceof InetSocketAddress)) return false;
+
+        try {
+            server.getClass().getConstructor();
+            return true;
+        } catch (NoSuchMethodException error) {
+            return false;
+        }
+    }
+
+    private void initialize(Channel channel, ChannelHandler childHandler, Field remoteAddress)
+        throws IllegalAccessException {
+        final @Nullable InetSocketAddress client = this.client(channel.remoteAddress());
+        if (client != null && channel instanceof AbstractChannel) remoteAddress.set(channel, client);
+
+        final ChannelPipeline pipeline = channel.pipeline();
         pipeline.addLast(childHandler);
 
         pipeline.forEach(entry -> {
@@ -135,17 +170,25 @@ public final class ServerConnectionInjector implements LocalBackend, AutoCloseab
         });
     }
 
-    private ChannelHandler childHandler(Channel server) throws ReflectiveOperationException {
+    private @Nullable InetSocketAddress client(@Nullable SocketAddress loopback) {
+        if (!(loopback instanceof InetSocketAddress address)) return null;
+        return this.clients.get(address.getPort());
+    }
+
+    private ChannelHandler acceptor(Channel server) throws ReflectiveOperationException {
         for (final Map.Entry<String, ChannelHandler> entry : server.pipeline()) {
             final ChannelHandler handler = entry.getValue();
-            if (!handler.getClass().getName().equals(ACCEPTOR_CLASS)) continue;
-
-            final Field field = handler.getClass().getDeclaredField("childHandler");
-            field.setAccessible(true);
-
-            return (ChannelHandler) field.get(handler);
+            if (handler.getClass().getName().equals(ACCEPTOR_CLASS)) return handler;
         }
 
-        throw new ReflectiveOperationException("failed to find the child handler of the server channel");
+        throw new ReflectiveOperationException("failed to find the acceptor of the server channel");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T field(Object owner, String name) throws ReflectiveOperationException {
+        final Field field = owner.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+
+        return (T) field.get(owner);
     }
 }
