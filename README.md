@@ -27,6 +27,14 @@ All settings (`apiUrl`, the tunnel's `token`, and whether it is `enabled`) are s
 
 If [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) (2.6.13 or newer) is installed, its voice traffic is tunnelled too. Players joining through the tunnel are automatically told to send voice to the tunnel's address, so there's no need to open the voice chat port or change `voice_host`.
 
+# Adding Custom Domains
+
+Adding a custom domain to your Play Protect tunnel is simple.
+
+- First, link your tunnel to our [Play Protect dashboard](https://tunnel.play.hosting/); this also means your tunnel won't be deleted after 14 days, as it is by default.
+- Then, click the Settings tab and look for the section titled "Custom Domain." Enter the domain you want to use, add the TXT record to verify ownership, then click the Verify Domain button.
+- After that, you'll receive a CNAME record to add to your domain, which allows players to connect through that address.
+
 ## Permissions
 
 On Paper, `play.protect.*` grants every tunnel command. Each subcommand has its own permission: `play.protect.status` (required by all of them), `play.protect.start`, `play.protect.stop`, `play.protect.console`, `play.protect.reconnect`, `play.protect.reset`, and `play.protect.reload`. On modded dedicated servers, `/tunnel` requires operator level 3 (so just /op).
