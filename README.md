@@ -27,7 +27,7 @@ All settings (`apiUrl`, the tunnel's `token`, and whether it is `enabled`) are s
 
 If [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) (2.6.13 or newer) is installed, its voice traffic is tunnelled too. Players joining through the tunnel are automatically told to send voice to the tunnel's address, so there's no need to open the voice chat port or change `voice_host`.
 
-# Adding Custom Domains
+## Adding Custom Domains
 
 Adding a custom domain to your Play Protect tunnel is simple.
 
