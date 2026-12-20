@@ -1,0 +1,24 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "playhosting"
+version = "${version}"
+displayName = "Play Protect"
+authors = "play.hosting"
+description = '''
+Play Hosting - Third party server tunnel
+'''
+displayURL = "https://tunnel.play.hosting"
+logoFile = "assets/playhosting/icon.png"
+
+[[dependencies.playhosting]]
+modId = "minecraft"
+type = "required"
+versionRange = "${neoforge_minecraft_versions}"
+ordering = "NONE"
+side = "BOTH"
+
+[[mixins]]
+config = "playhosting.mixins.json"
