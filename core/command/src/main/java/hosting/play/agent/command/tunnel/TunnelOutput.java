@@ -114,8 +114,9 @@ public sealed interface TunnelOutput extends CommandOutput {
             case Console(ClaimLink link) -> Message.builder()
                 .text("■ Link this tunnel to your account", MessageColor.GOLD)
                 .newline()
-                .text("Anyone who opens this link can claim the tunnel, it works once within 10 minutes. ", MessageColor.MUTED)
-                .link("Open the dashboard", MessageColor.TEXT, link.url().toASCIIString())
+                .text("Anyone who opens this link can claim the tunnel, it works once within 10 minutes.", MessageColor.MUTED)
+                .newline()
+                .link(link.url().toASCIIString(), MessageColor.TEXT, link.url().toASCIIString())
                 .build();
             case ConsoleFailed(String reason) -> Message.builder()
                 .text("■ Could not open the console", MessageColor.ERROR)
