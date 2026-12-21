@@ -1,6 +1,7 @@
 package hosting.play.agent.proxy;
 
 import hosting.play.agent.command.CommandNode;
+import hosting.play.agent.command.CommandReply;
 import hosting.play.agent.command.tunnel.TunnelCommand;
 import hosting.play.agent.platform.FileStorage;
 import hosting.play.agent.platform.PlayerLimit;
@@ -24,12 +25,14 @@ public final class ProxyAgent {
     @Getter private final PlayerLimit limit = new PlayerLimit();
 
     private final Logger logger;
+    private final CommandReply console;
 
     private @Nullable TunnelRuntime runtime;
     private boolean started;
 
-    public ProxyAgent(Logger logger) {
+    public ProxyAgent(Logger logger, CommandReply console) {
         this.logger = logger;
+        this.console = console;
     }
 
     /**
@@ -61,6 +64,7 @@ public final class ProxyAgent {
 
             this.started = true;
             this.runtime.start(channel);
+            TunnelCommand.announceSetup(this.runtime.agent(), this.console);
         } catch (ReflectiveOperationException | RuntimeException error) {
             this.started = true;
             this.logger.error("Failed to hook into the proxy network, the tunnel is disabled", error);

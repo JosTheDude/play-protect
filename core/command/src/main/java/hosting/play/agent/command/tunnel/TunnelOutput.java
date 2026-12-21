@@ -41,6 +41,8 @@ public sealed interface TunnelOutput extends CommandOutput {
 
     record Disabled() implements TunnelOutput {}
 
+    record Setup() implements TunnelOutput {}
+
     /**
      * @param link the link to the tunnel's dashboard page
      */
@@ -105,6 +107,18 @@ public sealed interface TunnelOutput extends CommandOutput {
                 .newline()
                 .text("It stays stopped across restarts and keeps its address. ", MessageColor.MUTED)
                 .command("Start it again", MessageColor.SUCCESS, "/tunnel start")
+                .build();
+            case Setup() -> Message.builder()
+                .text("You don't have a Play Protect Tunnel setup! ", MessageColor.WARNING)
+                .text("No one can access your server yet.", MessageColor.MUTED)
+                .newline()
+                .text("■ No tunnel set up", MessageColor.GOLD)
+                .newline()
+                .text("Run ", MessageColor.MUTED)
+                .command("/tunnel start", MessageColor.SUCCESS, "/tunnel start")
+                .text(" to create one, then ", MessageColor.MUTED)
+                .command("/tunnel console", MessageColor.TEXT, "/tunnel console")
+                .text(" to link it to your account.", MessageColor.MUTED)
                 .build();
             case Console(ClaimLink link) when link.claimed() -> Message.builder()
                 .text("■ Tunnel console", MessageColor.GOLD)

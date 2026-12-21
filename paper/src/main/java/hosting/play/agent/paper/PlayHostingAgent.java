@@ -2,6 +2,7 @@ package hosting.play.agent.paper;
 
 import hosting.play.agent.command.brigadier.AdventureSources;
 import hosting.play.agent.command.brigadier.BrigadierCommands;
+import hosting.play.agent.command.message.AdventureMessages;
 import hosting.play.agent.command.tunnel.TunnelCommand;
 import hosting.play.agent.paper.network.PaperServerChannel;
 import hosting.play.agent.paper.voice.PaperVoicechatPlugin;
@@ -70,6 +71,9 @@ public final class PlayHostingAgent extends JavaPlugin {
     private void start(TunnelRuntime runtime) {
         try {
             this.listed = PaperServerChannel.register(runtime.start(PaperServerChannel.find()));
+            TunnelCommand.announceSetup(runtime.agent(), output ->
+                this.getServer().getConsoleSender().sendMessage(AdventureMessages.render(output.render()))
+            );
         } catch (ReflectiveOperationException | RuntimeException error) {
             this.getSLF4JLogger().error("Failed to hook into the server network, the tunnel is disabled", error);
         }

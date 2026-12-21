@@ -20,6 +20,7 @@ import com.velocitypowered.api.util.ProxyVersion;
 import hosting.play.agent.command.CommandNode;
 import hosting.play.agent.command.brigadier.AdventureSources;
 import hosting.play.agent.command.brigadier.BrigadierCommands;
+import hosting.play.agent.command.message.AdventureMessages;
 import hosting.play.agent.proxy.ProxyAgent;
 import hosting.play.agent.velocity.network.VelocityServerChannel;
 import java.util.Collection;
@@ -39,7 +40,9 @@ public final class PlayHostingAgent {
     @Inject
     public PlayHostingAgent(ProxyServer proxy, Logger logger) {
         this.proxy = proxy;
-        this.agent = new ProxyAgent(logger);
+        this.agent = new ProxyAgent(logger, output ->
+            proxy.getConsoleCommandSource().sendMessage(AdventureMessages.render(output.render()))
+        );
     }
 
     @Subscribe

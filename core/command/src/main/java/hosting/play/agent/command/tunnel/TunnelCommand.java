@@ -67,6 +67,10 @@ public class TunnelCommand {
             .build();
     }
 
+    public static void announceSetup(TunnelAgent agent, CommandReply console) {
+        if (!agent.configured()) console.send(new TunnelOutput.Setup());
+    }
+
     private static void followUp(TunnelAgent agent, CompletableFuture<AgentState> settled, CommandReply reply) {
         settled.completeOnTimeout(null, SETTLE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .thenRun(() -> reply.send(TunnelOutput.status(agent)));
