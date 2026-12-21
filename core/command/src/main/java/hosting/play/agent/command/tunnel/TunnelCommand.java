@@ -8,6 +8,7 @@ import hosting.play.agent.tunnel.TunnelAgent;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import lombok.experimental.UtilityClass;
 
 /**
@@ -23,8 +24,10 @@ public class TunnelCommand {
     public static final String RECONNECT_PERMISSION = "play.protect.reconnect";
     public static final String RESET_PERMISSION = "play.protect.reset";
     public static final String RELOAD_PERMISSION = "play.protect.reload";
+    public static final String TOKEN_PERMISSION = "play.protect.token";
 
     private static final long SETTLE_TIMEOUT_SECONDS = 30;
+    private static final Pattern TOKEN_FORMAT = Pattern.compile("[!-~]+");
 
     public static CommandNode create(TunnelAgent agent) {
         return CommandNode.literal("tunnel")
@@ -64,6 +67,24 @@ public class TunnelCommand {
                     reply.send(new TunnelOutput.Reloading());
                     followUp(agent, agent.reload(), reply);
                 }))
+            .then(CommandNode.literal("token")
+                .permission(TOKEN_PERMISSION)
+                .argument("token", (typed, reply) -> {
+                    final String token = typed.strip();
+                    if (!TOKEN_FORMAT.matcher(token).matches()) {
+                        reply.send(new TunnelOutput.TokenRejected("Paste the whole token, without spaces."));
+                        return;
+                    }
+
+                    reply.send(new TunnelOutput.ChangingToken());
+                    agent.useToken(token)
+                        .completeOnTimeout(null, SETTLE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                        .whenComplete((state, error) -> {
+                            if (error != null) reply.send(new TunnelOutput.TokenRejected(tokenReason(error)));
+                            else if (state == AgentState.STOPPED) reply.send(new TunnelOutput.TokenSaved());
+                            else reply.send(TunnelOutput.status(agent));
+                        });
+                }))
             .build();
     }
 
@@ -74,6 +95,11 @@ public class TunnelCommand {
     private static void followUp(TunnelAgent agent, CompletableFuture<AgentState> settled, CommandReply reply) {
         settled.completeOnTimeout(null, SETTLE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .thenRun(() -> reply.send(TunnelOutput.status(agent)));
+    }
+
+    private static String tokenReason(Throwable error) {
+        final boolean unknown = Objects.equals(ProtectException.statusOf(error), ProtectException.UNAUTHORIZED);
+        return unknown ? "No tunnel uses that token." : reason(error);
     }
 
     private static String reason(Throwable error) {

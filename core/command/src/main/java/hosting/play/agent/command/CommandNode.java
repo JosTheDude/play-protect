@@ -10,7 +10,7 @@ import lombok.experimental.Accessors;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 /**
- * A literal in a command tree
+ * A literal in a command tree, optionally followed by an argument taking the rest of the command
  * @author polar
  */
 @Getter
@@ -20,6 +20,7 @@ public final class CommandNode {
     private final String name;
     private final @Nullable String permission;
     private final @Nullable CommandHandler handler;
+    private final @Nullable Argument argument;
     private final List<CommandNode> children;
 
     /**
@@ -43,6 +44,13 @@ public final class CommandNode {
     }
 
     /**
+     * The text a sender types after a node's literal
+     * @param name the name of the argument, shown in usage
+     * @param handler runs the node with the typed text
+     */
+    public record Argument(String name, ArgumentHandler handler) {}
+
+    /**
      * Builds a {@link CommandNode}
      * @author polar
      */
@@ -53,6 +61,7 @@ public final class CommandNode {
 
         private @Nullable String permission;
         private @Nullable CommandHandler handler;
+        private @Nullable Argument argument;
 
         /**
          * @param permission the permission required to run the node and its children
@@ -77,13 +86,22 @@ public final class CommandNode {
             return this.executes(reply -> reply.send(output.get()));
         }
 
+        /**
+         * @param name the name of the argument, shown in usage
+         * @param handler runs the node with the rest of the command, which may contain spaces
+         */
+        public Builder argument(String name, ArgumentHandler handler) {
+            this.argument = new Argument(name, handler);
+            return this;
+        }
+
         public Builder then(Builder child) {
             this.children.add(child.build());
             return this;
         }
 
         public CommandNode build() {
-            return new CommandNode(this.name, this.permission, this.handler, List.copyOf(this.children));
+            return new CommandNode(this.name, this.permission, this.handler, this.argument, List.copyOf(this.children));
         }
     }
 }

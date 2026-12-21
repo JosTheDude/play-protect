@@ -151,6 +151,22 @@ public final class TunnelAgent {
     }
 
     /**
+     * Checks a tunnel token with protect and replaces the stored one with it, reconnecting if the tunnel is running so
+     * players join through that tunnel's hostname
+     * @param token the token of the tunnel to use
+     * @return a future completing with the state the agent settles in, or exceptionally if protect rejected the token
+     */
+    public CompletableFuture<AgentState> useToken(String token) {
+        return CompletableFuture.supplyAsync(() -> new ProtectSession(this.protect, token), this.loop)
+            .thenCompose(ProtectSession::tunnel)
+            .thenCompose(ignored -> this.settle(() -> {
+                this.platform.storage().saveToken(token);
+                this.hostname = null;
+                return this.restartNow();
+            }));
+    }
+
+    /**
      * Reloads the stored settings and connects again with them
      * @return a future completing with the state the agent settles in, once connected, failed or stopped
      */

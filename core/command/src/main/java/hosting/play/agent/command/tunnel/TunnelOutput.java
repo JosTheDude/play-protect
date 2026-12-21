@@ -43,6 +43,15 @@ public sealed interface TunnelOutput extends CommandOutput {
 
     record Setup() implements TunnelOutput {}
 
+    record ChangingToken() implements TunnelOutput {}
+
+    record TokenSaved() implements TunnelOutput {}
+
+    /**
+     * @param reason why the token was not used
+     */
+    record TokenRejected(String reason) implements TunnelOutput {}
+
     /**
      * @param link the link to the tunnel's dashboard page
      */
@@ -119,6 +128,18 @@ public sealed interface TunnelOutput extends CommandOutput {
                 .text(" to create one, then ", MessageColor.MUTED)
                 .command("/tunnel console", MessageColor.TEXT, "/tunnel console")
                 .text(" to link it to your account.", MessageColor.MUTED)
+                .build();
+            case ChangingToken() -> Message.of("■ Checking the tunnel token...", MessageColor.WARNING);
+            case TokenSaved() -> Message.builder()
+                .text("■ Token saved", MessageColor.SUCCESS)
+                .newline()
+                .text("The tunnel will use it once it is running. ", MessageColor.MUTED)
+                .command("Start it", MessageColor.SUCCESS, "/tunnel start")
+                .build();
+            case TokenRejected(String reason) -> Message.builder()
+                .text("■ Could not use that token", MessageColor.ERROR)
+                .newline()
+                .text(reason, MessageColor.MUTED)
                 .build();
             case Console(ClaimLink link) when link.claimed() -> Message.builder()
                 .text("■ Tunnel console", MessageColor.GOLD)

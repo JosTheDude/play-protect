@@ -19,6 +19,7 @@ On servers (Paper, Velocity, BungeeCord, or Fabric/NeoForge dedicated servers), 
 - `/tunnel start` to start the tunnel
 - `/tunnel stop` to stop the tunnel (it'll remember your previous tunnel name)
 - `/tunnel console` to get a link to manage the tunnel
+- `/tunnel token <token>` to switch to an existing tunnel by its token (run it from the console, since servers log the commands players send)
 - `/tunnel` to see the tunnel information
 
 All settings (`apiUrl`, the tunnel's `token`, and whether it is `enabled`) are stored in `.play/data.json` in the server's working directory.
@@ -37,7 +38,7 @@ Adding a custom domain to your Play Protect tunnel is simple.
 
 ## Permissions
 
-On Paper, `play.protect.*` grants every tunnel command. Each subcommand has its own permission: `play.protect.status` (required by all of them), `play.protect.start`, `play.protect.stop`, `play.protect.console`, `play.protect.reconnect`, `play.protect.reset`, and `play.protect.reload`. On modded dedicated servers, `/tunnel` requires operator level 3 (so just /op).
+On Paper, `play.protect.*` grants every tunnel command. Each subcommand has its own permission: `play.protect.status` (required by all of them), `play.protect.start`, `play.protect.stop`, `play.protect.console`, `play.protect.reconnect`, `play.protect.reset`, `play.protect.reload`, and `play.protect.token`. On modded dedicated servers, `/tunnel` requires operator level 3 (so just /op).
 
 # How It Works
 

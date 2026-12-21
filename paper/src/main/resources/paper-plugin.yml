@@ -24,6 +24,7 @@ permissions:
       play.protect.reconnect: true
       play.protect.reset: true
       play.protect.reload: true
+      play.protect.token: true
   play.protect.status:
     description: Allows viewing the play.hosting tunnel status, required by every other tunnel command
     default: op
@@ -44,4 +45,7 @@ permissions:
     default: op
   play.protect.reload:
     description: Allows reloading the play.hosting settings from .play/data.json
+    default: op
+  play.protect.token:
+    description: Allows switching the play.hosting tunnel to another tunnel's token
     default: op
