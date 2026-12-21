@@ -109,10 +109,10 @@ public sealed interface TunnelOutput extends CommandOutput {
                 .command("Start it again", MessageColor.SUCCESS, "/tunnel start")
                 .build();
             case Setup() -> Message.builder()
+                .text("■ No tunnel set up", MessageColor.GOLD)
+                .newline()
                 .text("You don't have a Play Protect Tunnel setup! ", MessageColor.WARNING)
                 .text("No one can access your server yet.", MessageColor.MUTED)
-                .newline()
-                .text("■ No tunnel set up", MessageColor.GOLD)
                 .newline()
                 .text("Run ", MessageColor.MUTED)
                 .command("/tunnel start", MessageColor.SUCCESS, "/tunnel start")
