@@ -168,6 +168,25 @@ public final class TunnelAgent {
     }
 
     /**
+     * Switches to the tunnel the token belongs to, such as one created on the play.hosting website, and keeps it
+     * running across restarts
+     * @param token the token of the tunnel to switch to
+     * @return a future completing with the state the agent settles in, or exceptionally if the token belongs to no
+     * tunnel, in which case the current tunnel is kept
+     */
+    public CompletableFuture<AgentState> link(String token) {
+        return CompletableFuture.supplyAsync(() -> this.protect, this.loop)
+            .thenCompose(protect -> TunnelTokens.verify(protect, token))
+            .thenCompose(tunnel -> this.settle(() -> {
+                this.platform.storage().saveToken(token);
+                this.platform.storage().saveEnabled(true);
+                this.hostname = null;
+
+                return this.restartNow();
+            }));
+    }
+
+    /**
      * Disconnects from play.hosting and releases all resources, the agent cannot be started again afterwards
      */
     public void shutdown() {

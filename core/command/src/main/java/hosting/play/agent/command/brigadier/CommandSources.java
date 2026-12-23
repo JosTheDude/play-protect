@@ -1,6 +1,7 @@
 package hosting.play.agent.command.brigadier;
 
 import hosting.play.agent.command.message.Message;
+import hosting.play.agent.command.message.MessageColor;
 import java.util.function.Predicate;
 
 /**
@@ -20,5 +21,12 @@ public interface CommandSources<S> {
      */
     default Predicate<S> requirement(String permission) {
         return source -> this.hasPermission(source, permission);
+    }
+
+    /**
+     * @return the message sent when a source doesn't have permission
+     */
+    default Message denied() {
+        return Message.of("You do not have permission to run this command", MessageColor.ERROR);
     }
 }

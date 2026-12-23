@@ -2,6 +2,7 @@ package hosting.play.agent.command;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -10,7 +11,7 @@ import lombok.experimental.Accessors;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 /**
- * A literal in a command tree
+ * A literal or argument in a command tree
  * @author polar
  */
 @Getter
@@ -18,6 +19,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CommandNode {
     private final String name;
+    private final boolean argument;
     private final @Nullable String permission;
     private final @Nullable CommandHandler handler;
     private final List<CommandNode> children;
@@ -27,19 +29,37 @@ public final class CommandNode {
      * @return a builder for the node
      */
     public static Builder literal(String name) {
-        return new Builder(name);
+        return new Builder(name, false);
     }
 
     /**
-     * @param name the literal the sender typed, ignoring case
-     * @return the child with that literal, or null if there is none
+     * @param name the name the typed value
+     * @return a builder for the node
      */
-    public @Nullable CommandNode child(String name) {
+    public static Builder argument(String name) {
+        return new Builder(name, true);
+    }
+
+    /**
+     * @param input the value the sender typed
+     * @return the literal child node, or null if there isn't one.
+     */
+    public @Nullable CommandNode child(String input) {
+        @Nullable CommandNode argument = null;
+
         for (final CommandNode child : this.children) {
-            if (child.name.equalsIgnoreCase(name)) return child;
+            if (child.argument) argument = child;
+            else if (child.name.equalsIgnoreCase(input)) return child;
         }
 
-        return null;
+        return argument;
+    }
+
+    /**
+     * @return how the node is shown in usage messages
+     */
+    public String usage() {
+        return this.argument ? "<" + this.name + ">" : this.name;
     }
 
     /**
@@ -49,6 +69,7 @@ public final class CommandNode {
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class Builder {
         private final String name;
+        private final boolean argument;
         private final List<CommandNode> children = new ArrayList<>();
 
         private @Nullable String permission;
@@ -63,11 +84,18 @@ public final class CommandNode {
         }
 
         /**
-         * @param handler runs the node, replying to the sender
+         * @param handler runs the node with the typed arguments
          */
         public Builder executes(CommandHandler handler) {
             this.handler = handler;
             return this;
+        }
+
+        /**
+         * @param handler runs the node
+         */
+        public Builder executes(Consumer<CommandReply> handler) {
+            return this.executes((reply, arguments) -> handler.accept(reply));
         }
 
         /**
@@ -83,7 +111,7 @@ public final class CommandNode {
         }
 
         public CommandNode build() {
-            return new CommandNode(this.name, this.permission, this.handler, List.copyOf(this.children));
+            return new CommandNode(this.name, this.argument, this.permission, this.handler, List.copyOf(this.children));
         }
     }
 }

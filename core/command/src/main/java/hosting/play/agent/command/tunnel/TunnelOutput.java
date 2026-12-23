@@ -51,6 +51,18 @@ public sealed interface TunnelOutput extends CommandOutput {
      */
     record ConsoleFailed(String reason) implements TunnelOutput {}
 
+    record Linking() implements TunnelOutput {}
+
+    /**
+     * The token was stored but is only used the next time the tunnel starts
+     */
+    record LinkSaved() implements TunnelOutput {}
+
+    /**
+     * @param reason why the tunnel could not be switched to, the current tunnel is kept
+     */
+    record LinkFailed(String reason) implements TunnelOutput {}
+
     /**
      * @return the current status of the agent
      */
@@ -120,6 +132,17 @@ public sealed interface TunnelOutput extends CommandOutput {
                 .build();
             case ConsoleFailed(String reason) -> Message.builder()
                 .text("■ Could not open the console", MessageColor.ERROR)
+                .newline()
+                .text(reason, MessageColor.MUTED)
+                .build();
+            case Linking() -> Message.of("■ Switching to your play.hosting tunnel...", MessageColor.WARNING);
+            case LinkSaved() -> Message.builder()
+                .text("■ Tunnel linked", MessageColor.SUCCESS)
+                .newline()
+                .text("Your tunnel has successfully been linked.", MessageColor.MUTED)
+                .build();
+            case LinkFailed(String reason) -> Message.builder()
+                .text("■ Could not link the tunnel", MessageColor.ERROR)
                 .newline()
                 .text(reason, MessageColor.MUTED)
                 .build();

@@ -2,9 +2,11 @@ package hosting.play.agent.modded.tunnel;
 
 import hosting.play.agent.protect.ClaimLink;
 import hosting.play.agent.protect.ProtectException;
+import hosting.play.agent.protect.TunnelInfo;
 import hosting.play.agent.tunnel.AgentState;
 import hosting.play.agent.tunnel.TunnelAgent;
 import hosting.play.agent.tunnel.TunnelRuntime;
+import hosting.play.agent.tunnel.TunnelTokens;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -48,10 +50,28 @@ public final class TunnelSession implements AutoCloseable {
     }
 
     /**
+     * Verifies and stores a token while no world is shared, so the next shared world uses its tunnel
+     * @param server the server whose directory the token is stored in
+     * @param token the tunnel token
+     * @return a future completing once the token is stored, or exceptionally if it belongs to no tunnel
+     */
+    public static CompletableFuture<TunnelInfo> store(LocalServer server, String token) {
+        final ModdedStorage storage = new ModdedStorage(server.directory(), LOGGER);
+        return TunnelTokens.store(storage, server.software(), token);
+    }
+
+    /**
      * @see TunnelAgent#console()
      */
     public CompletableFuture<ClaimLink> console() {
         return this.agent.console();
+    }
+
+    /**
+     * @see TunnelAgent#link(String)
+     */
+    public CompletableFuture<AgentState> link(String token) {
+        return this.agent.link(token);
     }
 
     /**
