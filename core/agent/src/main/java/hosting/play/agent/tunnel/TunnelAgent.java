@@ -223,6 +223,10 @@ public final class TunnelAgent {
         this.listeners.add(listener);
     }
 
+    public boolean configured() {
+        return this.platform.storage().enabled() || this.platform.storage().token() != null;
+    }
+
     private void begin() {
         if (this.running) return;
 

@@ -70,6 +70,10 @@ public class TunnelCommand {
             .build();
     }
 
+    public static void announceSetup(TunnelAgent agent, CommandReply console) {
+        if (!agent.configured()) console.send(new TunnelOutput.Setup());
+    }
+
     /**
      * The "/tunnel link" command
      * @param linker the function to actually set the token

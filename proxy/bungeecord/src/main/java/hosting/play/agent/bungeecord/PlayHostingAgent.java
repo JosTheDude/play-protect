@@ -1,6 +1,7 @@
 package hosting.play.agent.bungeecord;
 
 import hosting.play.agent.bungeecord.command.BungeeCommand;
+import hosting.play.agent.bungeecord.command.BungeeMessages;
 import hosting.play.agent.bungeecord.network.BungeeServerChannel;
 import hosting.play.agent.command.CommandNode;
 import hosting.play.agent.proxy.ProxyAgent;
@@ -23,7 +24,10 @@ public final class PlayHostingAgent extends Plugin {
 
     @Override
     public void onEnable() {
-        final ProxyAgent agent = new ProxyAgent(LoggerFactory.getLogger(this.getDescription().getName()));
+        final ProxyAgent agent = new ProxyAgent(
+            LoggerFactory.getLogger(this.getDescription().getName()),
+            output -> this.getProxy().getConsole().sendMessage(BungeeMessages.render(output.render()))
+        );
         this.agent = agent;
 
         final CommandNode command = agent.enable(this.software(), this::online);

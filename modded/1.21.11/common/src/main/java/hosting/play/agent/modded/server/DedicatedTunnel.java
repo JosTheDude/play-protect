@@ -49,6 +49,9 @@ public final class DedicatedTunnel {
 
         try {
             this.runtime.start(this.local.channel());
+            TunnelCommand.announceSetup(this.runtime.agent(), output ->
+                new VanillaCommandSources().send(server.createCommandSourceStack(), output.render())
+            );
         } catch (ReflectiveOperationException | RuntimeException error) {
             LOGGER.error("Failed to hook into the server network, the tunnel is disabled", error);
         }

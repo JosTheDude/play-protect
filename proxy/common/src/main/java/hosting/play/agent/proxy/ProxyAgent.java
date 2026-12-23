@@ -1,6 +1,7 @@
 package hosting.play.agent.proxy;
 
 import hosting.play.agent.command.CommandNode;
+import hosting.play.agent.command.CommandReply;
 import hosting.play.agent.command.tunnel.TunnelCommand;
 import hosting.play.agent.platform.FileStorage;
 import hosting.play.agent.platform.PlayerLimit;
@@ -9,6 +10,8 @@ import io.netty.channel.Channel;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -21,15 +24,19 @@ import org.slf4j.Logger;
  */
 @Accessors(fluent = true)
 public final class ProxyAgent {
+    private static final long SETUP_HINT_DELAY_SECONDS = 1;
+
     @Getter private final PlayerLimit limit = new PlayerLimit();
 
     private final Logger logger;
+    private final CommandReply console;
 
     private @Nullable TunnelRuntime runtime;
     private boolean started;
 
-    public ProxyAgent(Logger logger) {
+    public ProxyAgent(Logger logger, CommandReply console) {
         this.logger = logger;
+        this.console = console;
     }
 
     /**
@@ -61,12 +68,18 @@ public final class ProxyAgent {
 
             this.started = true;
             this.runtime.start(channel);
+            this.announceSetup(this.runtime);
         } catch (ReflectiveOperationException | RuntimeException error) {
             this.started = true;
             this.logger.error("Failed to hook into the proxy network, the tunnel is disabled", error);
         }
 
         return true;
+    }
+
+    private void announceSetup(TunnelRuntime runtime) {
+        CompletableFuture.delayedExecutor(SETUP_HINT_DELAY_SECONDS, TimeUnit.SECONDS)
+            .execute(() -> TunnelCommand.announceSetup(runtime.agent(), this.console));
     }
 
     /**
