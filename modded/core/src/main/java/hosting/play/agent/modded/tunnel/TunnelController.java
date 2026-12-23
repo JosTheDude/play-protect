@@ -72,6 +72,19 @@ public final class TunnelController {
     }
 
     /**
+     * Switches the shared world to the tunnel the token belongs to
+     * @param token the tunnel token
+     * @return a future completing with the state the tunnel settles in, or exceptionally if the token belongs to no
+     * tunnel or the world is not shared
+     */
+    public CompletableFuture<AgentState> link(String token) {
+        final @Nullable Attempt current = this.attempt.get();
+        if (current == null) return CompletableFuture.failedFuture(new IllegalStateException("the world is not shared"));
+
+        return current.session.thenCompose(session -> session.link(token));
+    }
+
+    /**
      * Closes the tunnel if one is open or being opened, without blocking the calling thread
      */
     public void stop() {

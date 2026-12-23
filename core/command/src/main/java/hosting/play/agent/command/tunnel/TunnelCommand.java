@@ -3,11 +3,12 @@ package hosting.play.agent.command.tunnel;
 import hosting.play.agent.command.CommandNode;
 import hosting.play.agent.command.CommandReply;
 import hosting.play.agent.protect.ProtectException;
-import hosting.play.agent.tunnel.AgentState;
 import hosting.play.agent.tunnel.TunnelAgent;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import lombok.experimental.UtilityClass;
 
 /**
@@ -23,6 +24,7 @@ public class TunnelCommand {
     public static final String RECONNECT_PERMISSION = "play.protect.reconnect";
     public static final String RESET_PERMISSION = "play.protect.reset";
     public static final String RELOAD_PERMISSION = "play.protect.reload";
+    public static final String LINK_PERMISSION = "play.protect.link";
 
     private static final long SETTLE_TIMEOUT_SECONDS = 30;
 
@@ -64,6 +66,7 @@ public class TunnelCommand {
                     reply.send(new TunnelOutput.Reloading());
                     followUp(agent, agent.reload(), reply);
                 }))
+            .then(link(token -> settled(agent.link(token), () -> TunnelOutput.status(agent))))
             .build();
     }
 
@@ -71,9 +74,37 @@ public class TunnelCommand {
         if (!agent.configured()) console.send(new TunnelOutput.Setup());
     }
 
-    private static void followUp(TunnelAgent agent, CompletableFuture<AgentState> settled, CommandReply reply) {
-        settled.completeOnTimeout(null, SETTLE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .thenRun(() -> reply.send(TunnelOutput.status(agent)));
+    /**
+     * The "/tunnel link" command
+     * @param linker the function to actually set the token
+     * @return a builder for the link literal
+     */
+    public static CommandNode.Builder link(Function<String, CompletableFuture<? extends TunnelOutput>> linker) {
+        return CommandNode.literal("link")
+            .permission(LINK_PERMISSION)
+            .then(CommandNode.argument("token").executes((reply, arguments) -> {
+                final String token = arguments.get("token").trim();
+                reply.send(new TunnelOutput.Linking());
+
+                linker.apply(token).whenComplete((output, error) -> {
+                    if (error == null) reply.send(output);
+                    else reply.send(new TunnelOutput.LinkFailed(reason(error)));
+                });
+            }));
+    }
+
+    /**
+     * @param settled a future completing once the tunnel settles
+     * @param status the status to report once the tunnel settled, or once it took too long to
+     * @return a future completing with the status
+     */
+    public static CompletableFuture<TunnelOutput> settled(CompletableFuture<?> settled, Supplier<TunnelOutput> status) {
+        return settled.completeOnTimeout(null, SETTLE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .thenApply(ignored -> status.get());
+    }
+
+    private static void followUp(TunnelAgent agent, CompletableFuture<?> settled, CommandReply reply) {
+        settled(settled, () -> TunnelOutput.status(agent)).thenAccept(reply::send);
     }
 
     private static String reason(Throwable error) {

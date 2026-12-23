@@ -9,6 +9,7 @@ public interface CommandHandler {
 
     /**
      * @param reply sends output to the sender, now or later
+     * @param arguments the values the sender typed for the command's arguments
      */
-    void handle(CommandReply reply);
+    void handle(CommandReply reply, CommandArguments arguments);
 }

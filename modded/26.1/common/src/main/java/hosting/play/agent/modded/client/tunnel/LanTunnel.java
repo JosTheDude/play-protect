@@ -1,6 +1,9 @@
 package hosting.play.agent.modded.client.tunnel;
 
+import hosting.play.agent.command.CommandNode;
 import hosting.play.agent.modded.client.host.IntegratedLocalServer;
+import hosting.play.agent.modded.tunnel.IntegratedTunnelCommand;
+import hosting.play.agent.modded.tunnel.LocalServer;
 import hosting.play.agent.modded.tunnel.TunnelController;
 import hosting.play.agent.modded.tunnel.TunnelPhase;
 import hosting.play.agent.modded.tunnel.TunnelStatus;
@@ -65,6 +68,20 @@ public final class LanTunnel {
      */
     public void stop() {
         TunnelController.instance().stop();
+    }
+
+    /**
+     * @return the /tunnel command letting the host switch to a tunnel created on the play.hosting website
+     */
+    public CommandNode command() {
+        return IntegratedTunnelCommand.create(this::localServer);
+    }
+
+    private @Nullable LocalServer localServer() {
+        final @Nullable IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
+        if (server == null) return null;
+
+        return new IntegratedLocalServer(server);
     }
 
     /**
