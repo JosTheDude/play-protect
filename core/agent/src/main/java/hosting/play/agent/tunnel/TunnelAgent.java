@@ -91,9 +91,11 @@ public final class TunnelAgent {
      */
     public CompletableFuture<AgentState> enable() {
         return this.settle(() -> {
+            this.reloadStorage();
             this.platform.storage().saveEnabled(true);
             if (!this.started || this.running) return false;
 
+            this.refreshClient();
             this.begin();
             return true;
         });
@@ -106,6 +108,7 @@ public final class TunnelAgent {
      */
     public CompletableFuture<Void> disable() {
         return CompletableFuture.runAsync(() -> {
+            this.reloadStorage();
             this.platform.storage().saveEnabled(false);
 
             this.running = false;
@@ -155,16 +158,7 @@ public final class TunnelAgent {
      * @return a future completing with the state the agent settles in, once connected, failed or stopped
      */
     public CompletableFuture<AgentState> reload() {
-        return this.settle(() -> {
-            try {
-                this.platform.storage().reload();
-            } catch (RuntimeException error) {
-                this.logger.error("Failed to reload the settings", error);
-                return false;
-            }
-
-            return this.restartNow();
-        });
+        return this.settle(() -> this.reloadStorage() && this.restartNow());
     }
 
     /**
@@ -258,18 +252,31 @@ public final class TunnelAgent {
 
         this.running = false;
         this.stopTasks();
-
-        final String apiUrl = this.platform.storage().apiUrl();
-        if (!apiUrl.equals(this.apiUrl)) {
-            final ProtectClient previous = this.protect;
-            CompletableFuture.runAsync(previous::close);
-
-            this.apiUrl = apiUrl;
-            this.protect = new ProtectClient(apiUrl, this.platform.software());
-        }
+        this.refreshClient();
 
         this.begin();
         return true;
+    }
+
+    private boolean reloadStorage() {
+        try {
+            this.platform.storage().reload();
+            return true;
+        } catch (RuntimeException error) {
+            this.logger.error("Failed to reload the settings", error);
+            return false;
+        }
+    }
+
+    private void refreshClient() {
+        final String apiUrl = this.platform.storage().apiUrl();
+        if (apiUrl.equals(this.apiUrl)) return;
+
+        final ProtectClient previous = this.protect;
+        CompletableFuture.runAsync(previous::close);
+
+        this.apiUrl = apiUrl;
+        this.protect = new ProtectClient(apiUrl, this.platform.software());
     }
 
     private void connect(String token) {
